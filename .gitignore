@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+# OpenFOAM: mesh and solution files stay out of the repo; the scripts that make them go in
+cases/**/processor*/
+cases/**/[0-9]*.[0-9]*/
+cases/**/constant/polyMesh/
+cases/**/postProcessing/
+*.foam
+# Ansys
+*.wbpj
+*_files/
+*.rst
+*.db
+# large outputs
+results/**/*.vtk
+results/**/*.vtu
