@@ -1,0 +1,36 @@
+#!/bin/bash
+# Mesh for the PWR mixing case. Run in Ubuntu with OpenFOAM 14 loaded:
+#     bash Allmesh
+# The STL is made from cad/pwr/fluid.stp when that file is reachable;
+# otherwise the existing constant/geometry/pwr.stl is used (e.g. in a copy
+# of the case on the Linux disk).
+set -eo pipefail
+cd "$(dirname "$0")"
+
+STEP=${STEP:-../../cad/pwr/fluid.stp}
+mkdir -p constant/geometry
+if [ -f "$STEP" ]; then
+    python3 geometry/step_to_stl.py "$STEP" constant/geometry/pwr.stl 2>&1 | tee log.stl
+elif [ ! -f constant/geometry/pwr.stl ]; then
+    echo "No $STEP and no constant/geometry/pwr.stl" >&2; exit 1
+fi
+
+rm -rf constant/polyMesh constant/extendedFeatureEdgeMesh
+
+# BG=<m>: background cell size for the mesh study (default 0.1 m in blockMeshDict).
+# Surface refinement levels stay the same, so every cell scales with BG.
+if [ -n "${BG:-}" ]; then
+    nx=$(python3 -c "print(round(11.6/$BG))"); ny=$(python3 -c "print(round(4.6/$BG))"); nz=$(python3 -c "print(round(6.1/$BG))")
+    foamDictionary -entry nx -set $nx system/blockMeshDict
+    foamDictionary -entry ny -set $ny system/blockMeshDict
+    foamDictionary -entry nz -set $nz system/blockMeshDict
+    echo "background cell $BG m: $nx x $ny x $nz" | tee log.background
+fi
+surfaceFeatures 2>&1 | tee log.surfaceFeatures
+blockMesh 2>&1 | tee log.blockMesh
+snappyHexMesh -overwrite 2>&1 | tee log.snappyHexMesh
+checkMesh 2>&1 | tee log.checkMesh
+
+echo
+echo "Patches:"; grep -E "^\s+[A-Za-z_]+$" constant/polyMesh/boundary | sed 's/^ */  /'
+grep -E "cells:|non-orthogonality Max|Max skewness|Mesh OK|Failed|\*\*\*" log.checkMesh || true

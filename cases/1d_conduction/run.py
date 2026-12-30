@@ -20,7 +20,10 @@ from rpv_pts.conduction import SA508, SS308, Layer, solve_wall  # noqa: E402
 R_INNER = 2.2          # m
 T_WALL = 0.215         # m, cladding included
 T_CLAD = 0.006         # m
-H = 3000.0             # W/m2/K  ASSUMPTION; replaced by OpenFOAM result in week 5
+# Heat transfer coefficient: optional first argument, e.g.  python ... run.py 9300
+# 3000 W/m2/K is the original assumption; ~9300 is the CFD plume value at 1 % loop flow
+# (cases/pwr_plume, LOOP=45). Results for a non-default h go to <name>_h<value>/.
+H = float(sys.argv[1]) if len(sys.argv) > 1 else 3000.0   # W/m2/K
 TAU = 400.0            # s
 T_END, DT = 3600.0, 1.0
 
@@ -32,7 +35,7 @@ def T_fluid(t):
 layers = [Layer(T_CLAD, SS308, 24), Layer(T_WALL - T_CLAD, SA508, 209)]
 res = solve_wall(layers, 290.0, T_fluid, H, T_END, DT, R_inner=R_INNER, theta=0.5)
 
-out = ROOT / "results" / "1d_conduction"
+out = ROOT / "results" / ("1d_conduction" + (f"_h{H:.0f}" if len(sys.argv) > 1 else ""))
 out.mkdir(parents=True, exist_ok=True)
 
 fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 4.2))

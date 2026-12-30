@@ -1,0 +1,8 @@
+iteration 5000, sampling offset 20 mm, 68537 wall points (0 outside the fluid, skipped)
+  q: min -1.5  mean 22.8  max 1304.9 kW/m2  (negative points: 40.9 %)
+  T_fluid near wall: min 156.5 °C, median 290.0 °C, cooled area (dT > 5 K) ~ 9.7 % of the wall (~7.1 m2)
+  h in the cooled region: median 8151, mean 7760, 10-90 % 3873-11508, max 13471 W/m2K
+  h where dT > 20 K (6.0 % of the wall): median 9483 W/m2K
+  h where dT > 50 K (0.4 % of the wall): median 10770 W/m2K
+  coldest near-wall fluid at s = 0.05 m, z = -0.35 m: T = 156.5 °C, q = 1305 kW/m2, h = 9773 W/m2K
+written to /mnt/c/Users/tufan/Desktop/kaza/rpv-pts/results/pwr_mesh/coarse

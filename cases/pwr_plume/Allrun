@@ -1,0 +1,50 @@
+#!/bin/bash
+# Pseudo-steady ECC plume (local time stepping) on the pwr_mixing mesh.
+# Run in Ubuntu with OpenFOAM 14 loaded, with pwr_mixing meshed next to this case:
+#     bash Allrun          # full run (system/controlDict endTime)
+#     bash Allrun 30       # quick check: 30 iterations
+#     WATER=tabulated bash Allrun   # tabulated IAPWS water
+#     LOOP=45 bash Allrun 5000      # near-stagnant loop: 45 kg/s (~1 %), 5000 iterations
+set -eo pipefail
+cd "$(dirname "$0")"
+M=${MESH_CASE:-../pwr_mixing}
+grep -q "Mesh OK" $M/log.checkMesh || { echo "mesh in $M missing: run $M/Allmesh first" >&2; exit 1; }
+
+rm -rf constant 0 processor* postProcessing [1-9]*
+mkdir -p constant
+cp -r $M/constant/polyMesh constant/
+cp $M/constant/{g,pRef,physicalProperties,momentumTransport} constant/
+cp $M/system/decomposeParDict system/
+cp -r $M/0.orig 0
+cp 0.orig/* 0/                       # case-specific fields (T: vessel wall at 290 °C)
+
+# WATER=tabulated: IAPWS tables (tools/make_water_properties.py) instead of OpenFOAM's liquid H2O
+if [ "${WATER:-liquid}" = tabulated ]; then cp physicalProperties.tabulated constant/physicalProperties; fi
+echo "water properties: ${WATER:-liquid}" | tee log.water
+
+foamDictionary -entry endTime -set "${1:-4000}" system/controlDict
+
+# LOOP=<kg/s>: cold-leg (loop) mass flow; default 450 kg/s (~10 % of nominal) from 0.orig/U.
+# Inlet k and omega are scaled with the inlet velocity (I = 5 %, L = 0.07 D).
+if [ -n "${LOOP:-}" ]; then
+    U=$(python3 -c "print(${LOOP}/(740*3.14159265*0.34925**2))")
+    K=$(python3 -c "print(1.5*(0.05*$U)**2)")
+    W=$(python3 -c "print(($K)**0.5/(0.09**0.25*0.07*0.6985))")
+    foamDictionary -entry boundaryField/pwr_inlet_cl/massFlowRate -set "constant $LOOP" 0/U
+    foamDictionary -entry boundaryField/pwr_inlet_cl/value -set "uniform $K" 0/k
+    foamDictionary -entry boundaryField/pwr_inlet_cl/value -set "uniform $W" 0/omega
+fi
+echo "loop flow: ${LOOP:-450} kg/s, ECC 40 kg/s, iterations ${1:-4000}" | tee log.scenario
+
+decomposePar 2>&1 | tee log.decomposePar
+# --bind-to core: bench.sh showed -23 % time per iteration
+mpirun -np 8 --bind-to core --map-by core foamRun -parallel 2>&1 | tee log.foamRun
+reconstructPar -latestTime 2>&1 | tee log.reconstructPar
+
+echo
+grep -E "^Time = " log.foamRun | tail -1
+grep -a "ExecutionTime" log.foamRun | tail -1
+for n in TvesselWall Qvessel Tmean; do
+    f=$(find postProcessing -path "*$n*" -name "*.dat" | head -1)
+    [ -n "$f" ] && { echo "$n (first / last):"; grep -v '^#' "$f" | sed -n '1p;$p'; }
+done

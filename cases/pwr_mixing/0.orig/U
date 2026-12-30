@@ -1,0 +1,50 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       volVectorField;
+    location    "0";
+    object      U;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [velocity];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    // 10 % of nominal loop flow (cf. ROCOM d10m10) and HPSI-type ECC flow (ASSUMPTIONS)
+    pwr_inlet_cl
+    {
+        type            flowRateInletVelocity;
+        massFlowRate    constant 450;     // kg/s
+        rhoInlet        740;              // guess, kg/m3
+        profile         turbulentBL;
+    }
+    pwr_inlet_ecc
+    {
+        type            flowRateInletVelocity;
+        massFlowRate    table ((0 0) (1 40));   // kg/s, ramped up over 1 s, then constant
+        rhoInlet        988;
+        profile         turbulentBL;
+    }
+    pwr_outlet
+    {
+        type            inletOutlet;      // outflow only: no backflow through the outlet
+        inletValue      uniform (0 0 0);
+        value           uniform (0 0 0);
+    }
+    "pwr_wall.*"
+    {
+        type            noSlip;
+    }
+}
+
+// ************************************************************************* //

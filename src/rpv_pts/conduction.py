@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Callable, Sequence, Union
+from typing import Callable, Optional, Sequence, Union
 
 import numpy as np
 
@@ -20,11 +20,18 @@ FluidTemp = Union[float, Callable[[float], float]]
 
 @dataclass(frozen=True)
 class Material:
-    """Constant-property material. k [W/m/K], rho [kg/m3], cp [J/kg/K]."""
+    """Constant-property material.
+
+    k [W/m/K], rho [kg/m3], cp [J/kg/K], E [Pa], nu [-], cte [1/K]
+    (cte = coefficient of thermal expansion).
+    """
     name: str
     k: float
     rho: float
     cp: float
+    E: Optional[float] = None
+    nu: Optional[float] = None
+    cte: Optional[float] = None
 
     @property
     def alpha(self) -> float:
@@ -33,8 +40,10 @@ class Material:
 
 # ASSUMPTION: approximate values near 290 °C. Sources to be added once the
 # reference paper is chosen (see docs/assumptions.md).
-SA508 = Material("SA-508 low-alloy steel", k=41.0, rho=7850.0, cp=520.0)
-SS308 = Material("308L stainless cladding", k=18.0, rho=7900.0, cp=540.0)
+SA508 = Material("SA-508 low-alloy steel", k=41.0, rho=7850.0, cp=520.0,
+                 E=200e9, nu=0.3, cte=1.3e-5)
+SS308 = Material("308L stainless cladding", k=18.0, rho=7900.0, cp=540.0,
+                 E=180e9, nu=0.3, cte=1.75e-5)
 
 
 @dataclass(frozen=True)

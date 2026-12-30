@@ -1,0 +1,21 @@
+#!/bin/bash
+# Short test of the buoyant mixing setup (fluid module, liquid water, k-omega SST).
+# Run in Ubuntu with OpenFOAM 14 loaded:   bash Allrun
+set -eo pipefail
+cd "$(dirname "$0")"
+
+# Re-mesh unless a finished, checked mesh is present (an interrupted Allmesh leaves a partial one)
+grep -q "Mesh OK" log.checkMesh 2>/dev/null && [ -f constant/polyMesh/boundary ] || bash Allmesh
+
+rm -rf 0 processor* postProcessing
+cp -r 0.orig 0
+decomposePar 2>&1 | tee log.decomposePar
+# --bind-to core: bench.sh showed -23 % time per iteration
+mpirun -np 8 --bind-to core --map-by core foamRun -parallel 2>&1 | tee log.foamRun
+reconstructPar 2>&1 | tee log.reconstructPar
+
+echo
+echo "Last time step:"; grep -E "^Time = " log.foamRun | tail -1
+grep -E "Courant Number" log.foamRun | tail -1
+f=$(find postProcessing -path "*TvesselWall*" -name "*.dat" | head -1); [ -n "$f" ] && { echo "Vessel wall mean T (first/last):"; grep -v '^#' "$f" | sed -n '1p;$p'; }
+f=$(find postProcessing -path "*Tmean*" -name "*.dat" | head -1); [ -n "$f" ] && { echo "Volume mean T (first/last):"; grep -v '^#' "$f" | sed -n '1p;$p'; }

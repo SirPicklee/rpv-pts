@@ -1,0 +1,46 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      T;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [temperature];
+
+internalField   uniform 563.15;
+
+boundaryField
+{
+    // 290 °C hot loop water, 50 °C ECC water (ASSUMPTIONS)
+    pwr_inlet_cl
+    {
+        type            fixedValue;
+        value           uniform 563.15;
+    }
+    pwr_inlet_ecc
+    {
+        type            fixedValue;
+        value           uniform 323.15;
+    }
+    pwr_outlet
+    {
+        type            inletOutlet;
+        inletValue      uniform 563.15;
+        value           uniform 563.15;
+    }
+    "pwr_wall.*"
+    {
+        type            zeroGradient;   // adiabatic walls in this first test
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,47 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    location    "0";
+    object      k;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [turbulentKineticEnergy];
+
+internalField   uniform 1e-3;
+
+boundaryField
+{
+    // k = 1.5 (I U)^2, I = 5 %
+    pwr_inlet_cl
+    {
+        type            fixedValue;
+        value           uniform 9.5e-3;   // U ~ 1.59 m/s
+    }
+    pwr_inlet_ecc
+    {
+        type            fixedValue;
+        value           uniform 4.5e-3;   // U ~ 1.1 m/s
+    }
+    pwr_outlet
+    {
+        type            inletOutlet;
+        inletValue      uniform 1e-3;
+        value           uniform 1e-3;
+    }
+    "pwr_wall.*"
+    {
+        type            kqRWallFunction;
+        value           uniform 1e-3;
+    }
+}
+
+// ************************************************************************* //
